@@ -1,0 +1,12 @@
+streamlit
+chromadb
+sentence-transformers
+ollama
+arxiv
+wikipedia-api
+transformers
+torch
+pandas
+plotly
+python-dotenv
+tqdm
