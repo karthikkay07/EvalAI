@@ -1,6 +1,9 @@
-# RAG + Eval Testing Checklist
+# Manual testing checklist
 
-Use this suite to validate both pipeline correctness and quality behavior.
+Exploratory checks to run through the dashboard (`evalai dashboard`) or the CLI
+(`evalai ingest ...` then `evalai ask ...`). The automated equivalents of most of these
+checks live in the golden benchmark (see [evaluation-methodology.md](evaluation-methodology.md)):
+refusal accuracy covers tests 3 and 4, and the retrieval sweep covers test 5.
 
 ## 1) Smoke test (end-to-end works)
 
