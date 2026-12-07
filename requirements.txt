@@ -1,13 +1,13 @@
-streamlit 
-chromadb 
-sentence-transformers 
-ollama
-arxiv 
-wikipedia-api 
-transformers 
-torch
-pandas 
-plotly 
-python-dotenv 
+# Runtime + dashboard + benchmark dependencies. Equivalent to: pip install -e ".[dashboard,bench]"
+chromadb>=0.5
+sentence-transformers>=2.7
+ollama>=0.3
+openai>=1.30
+arxiv>=2.1
+wikipedia-api>=0.6
+pandas>=2.0
+python-dotenv>=1.0
 tqdm
-torchvision
+streamlit>=1.35
+plotly
+matplotlib>=3.8
