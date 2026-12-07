@@ -1,0 +1,55 @@
+{
+  "fetched_at": "2026-12-06T11:21:17+00:00",
+  "documents": [
+    {
+      "title": "Transformer (deep learning)",
+      "url": "https://en.wikipedia.org/wiki/Transformer_(deep_learning)",
+      "chars": 47051
+    },
+    {
+      "title": "Retrieval-augmented generation",
+      "url": "https://en.wikipedia.org/wiki/Retrieval-augmented_generation",
+      "chars": 12412
+    },
+    {
+      "title": "Reinforcement learning",
+      "url": "https://en.wikipedia.org/wiki/Reinforcement_learning",
+      "chars": 36068
+    },
+    {
+      "title": "Convolutional neural network",
+      "url": "https://en.wikipedia.org/wiki/Convolutional_neural_network",
+      "chars": 59157
+    },
+    {
+      "title": "Large language model",
+      "url": "https://en.wikipedia.org/wiki/Large_language_model",
+      "chars": 56084
+    },
+    {
+      "title": "Generative adversarial network",
+      "url": "https://en.wikipedia.org/wiki/Generative_adversarial_network",
+      "chars": 40851
+    },
+    {
+      "title": "Long short-term memory",
+      "url": "https://en.wikipedia.org/wiki/Long_short-term_memory",
+      "chars": 14786
+    },
+    {
+      "title": "Backpropagation",
+      "url": "https://en.wikipedia.org/wiki/Backpropagation",
+      "chars": 26529
+    },
+    {
+      "title": "BERT (language model)",
+      "url": "https://en.wikipedia.org/wiki/BERT_(language_model)",
+      "chars": 16669
+    },
+    {
+      "title": "Word2Vec",
+      "url": "https://en.wikipedia.org/wiki/Word2Vec",
+      "chars": 19745
+    }
+  ]
+}
