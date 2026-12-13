@@ -59,3 +59,27 @@ def test_get_client_rejects_unknown_provider():
 
     with pytest.raises(ValueError):
         get_client("nope")
+
+
+def test_openai_client_retries_when_reasoning_exhausts_budget():
+    from types import SimpleNamespace
+
+    from evalai.llm.openai_client import OpenAICompatibleClient
+
+    budgets = []
+
+    def create(**kwargs):
+        budgets.append(kwargs["max_tokens"])
+        done = kwargs["max_tokens"] >= 1024
+        msg = SimpleNamespace(content="Final answer [1]" if done else "")
+        choice = SimpleNamespace(message=msg, finish_reason="stop" if done else "length")
+        usage = SimpleNamespace(prompt_tokens=10, completion_tokens=kwargs["max_tokens"])
+        return SimpleNamespace(choices=[choice], usage=usage)
+
+    client = OpenAICompatibleClient(base_url="http://localhost:1/v1", api_key="test")
+    client._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+    )
+    result = client.chat("m", [{"role": "user", "content": "q"}], max_tokens=256)
+    assert budgets == [256, 512, 1024]
+    assert result.text == "Final answer [1]" and result.finish_reason == "stop"

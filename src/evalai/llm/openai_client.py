@@ -61,6 +61,10 @@ class OpenAICompatibleClient:
         )
         self.max_retries = max_retries
 
+    # Reasoning models (gpt-oss, Qwen3, ...) can spend the whole token budget on hidden
+    # reasoning and return no text. Such calls are retried with a larger budget, up to this cap.
+    MAX_TOKEN_CAP = 4096
+
     def chat(self, model, messages, *, temperature=0.0, max_tokens=None) -> ChatResult:
         kwargs: dict = {"model": model, "messages": messages, "temperature": temperature}
         if max_tokens:
@@ -83,12 +87,27 @@ class OpenAICompatibleClient:
         # Only the successful attempt is timed, so rate-limit waits never count as latency.
         latency = (perf_counter() - started) * 1000
         usage = getattr(resp, "usage", None)
+        choice = resp.choices[0]
+        text = strip_reasoning(choice.message.content or "")
+        if (
+            not text
+            and choice.finish_reason == "length"
+            and max_tokens
+            and max_tokens < self.MAX_TOKEN_CAP
+        ):
+            return self.chat(
+                model,
+                messages,
+                temperature=temperature,
+                max_tokens=min(max_tokens * 2, self.MAX_TOKEN_CAP),
+            )
         return ChatResult(
-            text=strip_reasoning(resp.choices[0].message.content or ""),
+            text=text,
             model=model,
             latency_ms=round(latency, 1),
             prompt_tokens=getattr(usage, "prompt_tokens", None),
             completion_tokens=getattr(usage, "completion_tokens", None),
+            finish_reason=choice.finish_reason,
         )
 
     def list_models(self) -> list[str]:

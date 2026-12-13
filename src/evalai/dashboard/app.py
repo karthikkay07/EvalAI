@@ -11,6 +11,7 @@ from evalai.corpus.wikipedia import load_wikipedia
 from evalai.evaluation.benchmark import DEFAULT_WEIGHTS, run_model_benchmark
 from evalai.evaluation.runner import run_eval_suite
 from evalai.llm import get_client
+from evalai.metrics.judge import judge_answer
 from evalai.rag.generator import generate
 from evalai.rag.indexer import build_collection, index_documents
 from evalai.rag.retriever import retrieve
@@ -50,7 +51,7 @@ def sidebar_settings(default_data: Path) -> dict:
         else:
             llm_host = st.text_input("Base URL", SETTINGS.openai_base_url)
         llm_model = st.text_input("LLM Model", SETTINGS.model)
-        chroma_dir = st.text_input("Chroma Persist Dir", str(default_data / "chroma"))
+        chroma_dir = st.text_input("Chroma Persist Dir", SETTINGS.chroma_dir)
         collection_name = st.text_input("Collection Name", SETTINGS.collection)
         embedding_model = st.text_input("Embedding Model", SETTINGS.embedding_model)
         _arxiv_delay_default = SETTINGS.arxiv_delay_seconds
@@ -94,22 +95,78 @@ def render_ingest_panel(collection, *, arxiv_delay: float) -> None:
         st.caption("Duplicate chunks are skipped using deterministic chunk IDs.")
 
 
+def render_metric_cards(metrics: dict, latency_ms: float, judge: dict | None) -> None:
+    cols = st.columns(5 if judge else 4)
+    cols[0].metric(
+        "Faithfulness",
+        f"{metrics['faithfulness']['score']:.2f}",
+        help="Share of the answer's content words found in the retrieved context",
+    )
+    cols[1].metric(
+        "Groundedness",
+        f"{metrics['hallucination']['score']:.2f}",
+        help="1 - share of long tokens (names, terms) absent from the context",
+    )
+    cols[2].metric(
+        "Relevancy",
+        f"{metrics['relevancy']['score']:.2f}",
+        help="Share of the question's content words the answer addresses",
+    )
+    cols[3].metric("Latency", f"{latency_ms / 1000:.1f} s")
+    if judge:
+        cols[4].metric(
+            "LLM judge",
+            f"{judge['judge_score']:.2f}",
+            help=f"{judge['judge_model']} · rubric score 0-1",
+        )
+    if metrics.get("refused"):
+        st.info("The model declined to answer or flagged a false premise.")
+    if judge:
+        verdict = "grounded" if judge["grounded"] else "not fully grounded"
+        st.caption(
+            f"**Judge ({verdict}, hallucination risk {judge['hallucination_risk']}):** "
+            f"{judge['why']}"
+        )
+
+
 def render_rag_workspace(collection, cfg: dict, default_results: Path) -> None:
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns([2, 3])
     with col1:
         render_ingest_panel(collection, arxiv_delay=cfg["arxiv_delay"])
     with col2:
         st.subheader("Ask + Evaluate")
         question = st.text_area("Question")
-        top_k = st.slider("Top K", min_value=1, max_value=10, value=5)
-        if st.button("Run"):
+        c_k, c_j = st.columns([1, 1])
+        top_k = c_k.slider("Top K", min_value=1, max_value=10, value=5)
+        judge_model = c_j.text_input(
+            "Judge model (optional)",
+            SETTINGS.judge_model,
+            help="Leave empty to skip LLM-as-a-judge scoring",
+        )
+        if st.button("Run", type="primary"):
             retrieved = retrieve(collection, question, top_k)
             if not retrieved["documents"]:
                 st.warning("No indexed passages found. Ingest some documents first.")
                 return
-            answer = generate(question, retrieved, cfg["client"], cfg["llm_model"]).text
+            with st.spinner("Retrieving, answering and evaluating..."):
+                result = generate(question, retrieved, cfg["client"], cfg["llm_model"])
+                judge = (
+                    judge_answer(
+                        question,
+                        retrieved,
+                        result.text,
+                        client=cfg["client"],
+                        judge_model=judge_model.strip(),
+                    )
+                    if judge_model.strip()
+                    else None
+                )
+            answer = result.text
             st.markdown("### Answer")
-            st.write(answer)
+            if answer:
+                st.markdown(answer)
+            else:
+                st.error(f"The model returned no text (finish reason: {result.finish_reason}).")
             eval_result = run_eval_suite(
                 question=question,
                 answer=answer,
@@ -118,8 +175,10 @@ def render_rag_workspace(collection, cfg: dict, default_results: Path) -> None:
                 reference_ids=[],
                 k=top_k,
             )
-            st.markdown("### Eval Metrics")
-            st.json(eval_result["metrics"])
+            st.markdown("### Evaluation")
+            render_metric_cards(eval_result["metrics"], result.latency_ms, judge)
+            with st.expander("Raw metric JSON"):
+                st.json(eval_result["metrics"])
             with st.expander("Retrieved Context"):
                 for i, (doc, meta) in enumerate(
                     zip(retrieved["documents"], retrieved["metadatas"]), start=1
@@ -261,21 +320,23 @@ def render_model_eval_framework(collection, cfg: dict, default_results: Path) ->
 
 
 def render_latest_saved_results(default_results: Path) -> None:
-    st.markdown("---")
-    st.subheader("Latest saved result")
     files = sorted(default_results.glob("*.json"), reverse=True)
-    if files:
-        st.code(files[0].name)
-        st.json(json.loads(files[0].read_text(encoding="utf-8")))
-    else:
-        st.info("No saved result files yet.")
+    with st.expander(f"Saved results ({len(files)} files in {SETTINGS.results_dir})"):
+        if files:
+            st.code(files[0].name)
+            st.json(json.loads(files[0].read_text(encoding="utf-8")), expanded=False)
+        else:
+            st.info("No saved result files yet.")
 
 
 def main() -> None:
     st.set_page_config(page_title="EvalAI", layout="wide")
-    st.title("EvalAI: RAG evaluation workbench")
+    st.title("EvalAI")
+    st.caption(
+        "Build a RAG pipeline, then measure retrieval, grounding, hallucination and refusals."
+    )
     default_data = Path.cwd() / "data"
-    default_results = default_data / "results"
+    default_results = Path(SETTINGS.results_dir)
 
     cfg = sidebar_settings(default_data)
     if cfg["provider"] == "ollama":

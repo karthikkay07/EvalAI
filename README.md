@@ -13,6 +13,10 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="EvalAI dashboard: a grounded answer with faithfulness, groundedness, relevancy, latency and LLM-judge scores" width="90%">
+</p>
+
 ---
 
 EvalAI is a local-first workbench for RAG. It ingests Wikipedia and arXiv into a ChromaDB
@@ -33,7 +37,7 @@ metrics themselves can be trusted.
 - 🧪 **Golden benchmark.** 50 questions across *answerable*, *unanswerable* and *false-premise* categories, validated against the corpus in CI.
 - 🔍 **Metric validation.** Context-swap and fabrication-injection tests, metric-vs-judge correlation, and inter-judge agreement.
 - 📊 **Reports.** Leaderboard with bootstrap confidence intervals, per-category breakdown, latency/quality trade-off, retrieval sweep, error analysis; output as JSONL, CSV, PNG and Markdown.
-- 🖥️ **Streamlit dashboard** to ingest, ask, evaluate and compare models side by side.
+- 🖥️ **Streamlit dashboard** to ingest, ask, evaluate (metric cards + judge verdict) and compare models side by side.
 - ✅ **Engineering.** Typed `src/` package, CLI, offline unit tests with a fake LLM client, GitHub Actions CI, ruff.
 
 ## Benchmark results

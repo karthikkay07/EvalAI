@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Reasoning models (e.g. `gpt-oss`) could return an empty answer when hidden reasoning used up
+  the token budget. The default budget is now 1024, and empty `length`-truncated responses are
+  retried with a larger budget. `ChatResult` records `finish_reason`.
+
+### Changed
+- Dashboard shows metric cards, an optional LLM-judge verdict and a clear error for empty
+  answers; raw JSON moved into expanders; data paths shown relative.
+- README has a dashboard screenshot.
+
 ## 0.2.0 (2026-12-06)
 
 ### Added

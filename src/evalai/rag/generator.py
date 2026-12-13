@@ -37,7 +37,7 @@ def generate(
     model: str,
     *,
     temperature: float = 0.0,
-    max_tokens: int | None = 512,
+    max_tokens: int | None = 1024,  # reasoning models spend part of this on hidden reasoning
 ) -> ChatResult:
     """Generate a grounded answer and return text plus latency/token usage."""
     return client.chat(

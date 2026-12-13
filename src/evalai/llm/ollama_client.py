@@ -29,6 +29,7 @@ class OllamaClient:
             latency_ms=round(latency, 1),
             prompt_tokens=resp.get("prompt_eval_count"),
             completion_tokens=resp.get("eval_count"),
+            finish_reason=resp.get("done_reason"),
         )
 
     def list_models(self) -> list[str]:

@@ -21,6 +21,7 @@ class ChatResult:
     latency_ms: float
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
+    finish_reason: str | None = None
     raw: dict = field(default_factory=dict)
 
 
